@@ -1,0 +1,18 @@
+# 散花一投 · 防止 Supabase 免费项目被暂停（11/30）：免费项目一周没有数据库访问会被暂停。
+#   每天日本时间 9:17 调一次 sanhua_ping（只读、只数一下玩家数），开测前后没人玩的日子也不会停。
+#   地址和公开 key 在 sanhua-play 仓库的 Settings → Secrets and variables → Actions → Variables：TELE_URL、TELE_KEY（公开 key 本来就在网页里，不是密钥）。
+# 由 tools/pages_deploy.sh 每次发试玩版时复制到 sanhua-play 的 .github/workflows/。
+name: sanhua-keepalive
+on:
+  schedule: [{ cron: '17 0 * * *' }]
+  workflow_dispatch: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: ping
+        env: { URL: '${{ vars.TELE_URL }}', KEY: '${{ vars.TELE_KEY }}' }
+        run: |
+          if [ -z "$URL" ]; then echo "TELE_URL 没设"; exit 0; fi
+          curl -sS --fail-with-body -X POST "$URL/rest/v1/rpc/sanhua_ping" -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{}'
